@@ -12,7 +12,7 @@ from homeassistant.components.http import HomeAssistantView
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, CONF_CUSTOMER_ID
-from .utils import layhoadon, laykhoangtieuthukynay, lay_ky_hien_tai, laylichcatdien
+from .utils import layhoadon, laykhoangtieuthukynay, lay_ky_hien_tai, laylichcatdien, lay_trang_thai_hoadon
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -210,6 +210,7 @@ class EVNMonthlyDataView(HomeAssistantView):
                 "TienDien": []
             }
             
+            trang_thai = lay_trang_thai_hoadon(account, current_year)
             for bill in bills:
                 try:
                     thang = bill[0] if isinstance(bill, tuple) else bill.get("thang", 0)
@@ -238,7 +239,8 @@ class EVNMonthlyDataView(HomeAssistantView):
                     monthly_data["TienDien"].append({
                         "Tháng": thang_int,
                         "Năm": current_year,
-                        "Tiền Điện": tien_dien_float
+                        "Tiền Điện": tien_dien_float,
+                        "Trạng Thái": trang_thai.get(thang_int)
                     })
                 except Exception as bill_ex:
                     _LOGGER.debug("Error processing bill %s: %s", bill, str(bill_ex))
