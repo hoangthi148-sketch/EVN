@@ -361,6 +361,14 @@ class EVNDataUpdateCoordinator(DataUpdateCoordinator):
                 )
             """)
 
+            # Cột trạng thái thanh toán (thêm vào bảng cũ nếu chưa có)
+            try:
+                cursor.execute("ALTER TABLE monthly_bill ADD COLUMN trang_thai TEXT")
+            except sqlite3.OperationalError:
+                pass
+            # Tháng có nhiều hóa đơn: còn một hóa đơn CHUATT thì coi là chưa thanh toán
+            chua_tt = {(b.get("THANG"), b.get("NAM")) for b in data if b.get("TTRANG_TTOAN") == "CHUATT"}
+
             # Save each bill to monthly_bill
             for bill in data:
                 thang = bill.get("THANG")
@@ -371,9 +379,10 @@ class EVNDataUpdateCoordinator(DataUpdateCoordinator):
                 if thang is not None and nam is not None:
                     cursor.execute("""
                         INSERT OR REPLACE INTO monthly_bill 
-                        (userevn, thang, nam, tien_dien, san_luong_kwh)
-                        VALUES (?, ?, ?, ?, ?)
-                    """, (self.customer_id, thang, nam, tien_dien, san_luong))
+                        (userevn, thang, nam, tien_dien, san_luong_kwh, trang_thai)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                    """, (self.customer_id, thang, nam, tien_dien, san_luong,
+                          "CHUATT" if (thang, nam) in chua_tt else bill.get("TTRANG_TTOAN")))
                     _LOGGER.debug(f"Saved hóa đơn: thang={thang}, nam={nam}, tien={tien_dien}, sl={san_luong}")
 
             conn.commit()
