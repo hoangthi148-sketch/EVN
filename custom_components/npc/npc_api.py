@@ -1101,8 +1101,8 @@ class EVNAPI:
                                     return None
                                 data = await retry_resp.json()
                                 _LOGGER.debug("%s outage (retry) payload=%s raw=%s", self.region, payload, json.dumps(data, ensure_ascii=False)[:3000])
-                                # Chuyển đổi format cho CPC
-                                if self.region in ("CPC", "NPC") and isinstance(data, dict) and data.get("data"):
+                                # Chuyển TGIAN_BDAU/TGIAN_KTHUC về định dạng chuẩn (mọi khu vực dùng endpoint chung)
+                                if isinstance(data, dict) and data.get("data"):
                                     if isinstance(data["data"], list):
                                         converted_data = self._convert_cpc_outage_to_standard_format(data["data"])
                                         return {"data": converted_data}
@@ -1115,8 +1115,8 @@ class EVNAPI:
 
                     data = await resp.json()
                     _LOGGER.debug("%s outage payload=%s raw=%s", self.region, payload, json.dumps(data, ensure_ascii=False)[:3000])
-                    # Chuyển đổi format cho CPC
-                    if self.region in ("CPC", "NPC") and isinstance(data, dict) and data.get("data"):
+                    # Chuyển TGIAN_BDAU/TGIAN_KTHUC về định dạng chuẩn (mọi khu vực dùng endpoint chung)
+                    if isinstance(data, dict) and data.get("data"):
                         if isinstance(data["data"], list):
                             converted_data = self._convert_cpc_outage_to_standard_format(data["data"])
                             return {"data": converted_data}
