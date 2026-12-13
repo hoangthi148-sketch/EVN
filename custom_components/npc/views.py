@@ -398,8 +398,10 @@ def classify_outages(events, now):
             "area": event.get("Khu vực") or "",
             "start": start.isoformat(),
             "ongoing": start <= now <= end,
+            "end": end.isoformat(),
         }
-        if end >= now:
+        # Giữ lịch đến hết ngày (qua 0h00 hôm sau mới chuyển sang quá khứ)
+        if end >= now or day >= now.date():
             upcoming.append((start, item))
         else:
             past.append((start, item))
