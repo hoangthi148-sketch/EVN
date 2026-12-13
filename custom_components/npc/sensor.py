@@ -5,6 +5,7 @@ from homeassistant.util import dt as dt_util
 from calendar import monthrange
 from datetime import timedelta, datetime
 import logging
+from .views import classify_outages
 from .const import DOMAIN, CONF_CUSTOMER_ID, CONF_NGAYDAUKY
 from .utils import tinhngaydauky, laychisongay, laydientieuthungay, \
     laydientieuthuthang, laykhoangtieuthukynay, tinhtiendien, \
@@ -695,34 +696,32 @@ class EVNSensor(CoordinatorEntity, SensorEntity):
         if self._sensor_type == "lich_cat_dien":
             lich_cat_dien = laylichcatdien(self._userevn)
             if lich_cat_dien:
-                today_date = dt_util.now().date()
+                now = dt_util.now().replace(tzinfo=None)
                 future_events = []
                 past_events = []
-                
+
+                # Lịch hôm nay được giữ đến 0h00 hôm sau
                 for event in lich_cat_dien:
-                    if not event.get("Ngày"):
-                        continue
-                    try:
-                        event_date = datetime.strptime(event["Ngày"], "%d-%m-%Y").date()
-                        if event_date > today_date:
-                            future_events.append(event)
-                        else:
-                            past_events.append(event)
-                    except (ValueError, TypeError) as e:
-                        _LOGGER.debug(f"Error parsing date '{event.get('Ngày')}' in lich_cat_dien: {e}")
-                        continue
-                
-                future_events.sort(key=lambda x: datetime.strptime(x["Ngày"], "%d-%m-%Y"))
-                past_events.sort(key=lambda x: datetime.strptime(x["Ngày"], "%d-%m-%Y"), reverse=True)
+                    upcoming, past = classify_outages([event], now)
+                    if upcoming:
+                        future_events.append((upcoming[0]["start"], upcoming[0]["end"], event))
+                    elif past:
+                        past_events.append((past[0]["start"], event))
+
+                future_events.sort(key=lambda x: x[0])
+                # Trạng thái ưu tiên lịch chưa kết thúc; nếu đã xong hết thì hiện lịch cuối
+                next_event = next(
+                    (e for _, end, e in future_events if end >= now.isoformat()),
+                    future_events[-1][2] if future_events else None,
+                )
+                future_events = [e for _, _, e in future_events]
+                past_events = [e for _, e in sorted(past_events, key=lambda x: x[0], reverse=True)]
                 self._attributes = {
                     "Tương Lai": future_events,
                     "Quá Khứ": past_events
                 }
                 if future_events:
-                    earliest_event = min(
-                        future_events,
-                        key=lambda x: datetime.strptime(x["Ngày"], "%d-%m-%Y")
-                    )
+                    earliest_event = next_event
                     self._attributes.update({
                         "Ngày": earliest_event["Ngày"],
                         "Thời gian từ": earliest_event["Thời gian từ"],
@@ -795,7 +794,7 @@ class EVNSensor(CoordinatorEntity, SensorEntity):
             "name": f"EVN VN Device ({self._customer_id})",
             "manufacturer": "hoangthi148-sketch",
             "model": "EVN VN",
-            "sw_version": "1.0.5",
+            "sw_version": "1.0.6",
         }
 
     @property
