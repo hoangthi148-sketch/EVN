@@ -409,6 +409,12 @@ class EVNDataUpdateCoordinator(DataUpdateCoordinator):
                 )
             """)
 
+            # Xóa các dòng lỗi không có ngày (do bản cũ không chuyển đổi dữ liệu HN)
+            cursor.execute(
+                "DELETE FROM power_outage_schedule WHERE userevn=? AND ngay_bat_dau IS NULL",
+                (self.customer_id,),
+            )
+
             # Drop stale upcoming outages before inserting the fresh ones
             today_date = datetime.now().date()
             cursor.execute(
