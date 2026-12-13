@@ -410,6 +410,21 @@ def layhoadon(userevn, year):
     return rows
 
 
+def lay_trang_thai_hoadon(userevn, year):
+    """Trạng thái thanh toán theo tháng: {tháng: mã TTRANG_TTOAN}."""
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        rows = conn.execute(
+            "SELECT thang, trang_thai FROM monthly_bill WHERE userevn=? AND nam=?",
+            (userevn, year),
+        ).fetchall()
+        conn.close()
+        return {int(t): s for t, s in rows}
+    except Exception as e:
+        _LOGGER.debug(f"Error in lay_trang_thai_hoadon: {e}")
+        return {}
+
+
 def laylichcatdien(userevn):
     """Lấy lịch cắt điện từ database"""
     try:
